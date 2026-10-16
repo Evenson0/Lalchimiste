@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0f1824">
+  <meta name="description" content="L'Alchimiste : Les Éclats de l'Aube. Une aventure narrative originale en sept chapitres, énigmes et exploration. Jouable directement dans le navigateur.">
+  <title>L'Alchimiste — Les Éclats de l'Aube</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="src/app.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au jeu</a>
+  <div class="atmosphere" aria-hidden="true"><span class="glow glow-one"></span><span class="glow glow-two"></span></div>
+  <header class="masthead">
+    <a class="wordmark" href="./" aria-label="L'Alchimiste, accueil">
+      <span class="mark" aria-hidden="true">✺</span>
+      <span>L'<b>ALCHIMISTE</b><small>LES ÉCLATS DE L'AUBE</small></span>
+    </a>
+    <div class="masthead-right">
+      <div class="chapter-tag" id="chapter-tag">I · Le premier signe</div>
+      <button id="sound-toggle" class="icon-button" type="button" aria-label="Activer le son" title="Activer ou couper le son"><span id="sound-symbol">♪</span></button>
+      <button id="help-button" class="subtle-button" type="button" aria-label="Ouvrir l'aide">? <span class="desktop-only">Aide</span></button>
+    </div>
+  </header>
+
+  <div class="game-layout" id="main">
+    <aside class="sidebar sidebar-left" aria-label="Progression du joueur">
+      <section class="panel player-panel">
+        <p class="section-kicker">LE VOYAGEUR</p>
+        <div class="traveller">
+          <div class="avatar" aria-hidden="true">✺</div>
+          <div><h2>Santiago</h2><p>Chercheur de signes</p></div>
+        </div>
+        <div class="resource"><div><span>✧ Énergie</span><strong id="energy-number">9 / 10</strong></div><div class="meter"><span id="energy-bar" style="width:90%"></span></div></div>
+        <div class="resource"><div><span>◈ Eau</span><strong id="water-number">6 / 8</strong></div><div class="meter water-meter"><span id="water-bar" style="width:75%"></span></div></div>
+        <div class="currency"><span>◉ Pièces</span><strong id="gold-number">2</strong></div>
+      </section>
+
+      <section class="panel quest-panel">
+        <div class="section-top"><span class="section-kicker">QUÊTE ACTUELLE</span><span class="quest-dot" aria-hidden="true"></span></div>
+        <h2 id="quest-title">Parler à Alma</h2>
+        <p id="quest-detail">Alma se trouve au nord-ouest.</p>
+        <button id="hint-button" class="text-button" type="button">✦ Recevoir un indice <span aria-hidden="true">↗</span></button>
+      </section>
+
+      <section class="panel progress-panel">
+        <div class="section-top"><span class="section-kicker">TA LÉGENDE</span><b id="progress-number">0 %</b></div>
+        <div class="meter progress-meter"><span id="progress-bar" style="width:0%"></span></div>
+        <p><span id="chapter-count">1</span> / 7 régions découvertes</p>
+      </section>
+
+      <section class="panel values-panel">
+        <p class="section-kicker">LES TRACES DE TES CHOIX</p>
+        <div><span>✦ Courage</span><b id="stat-courage">0</b></div>
+        <div><span>☯ Écoute</span><b id="stat-ecoute">0</b></div>
+        <div><span>♡ Bonté</span><b id="stat-bonte">0</b></div>
+      </section>
+    </aside>
+
+    <main class="main-stage" aria-label="Aventure interactive">
+      <div class="stage-heading">
+        <div>
+          <p class="section-kicker" id="location-subtitle">LÀ OÙ COMMENCENT LES CHEMINS</p>
+          <h1 id="location-title">Les Collines claires</h1>
+        </div>
+        <div class="stage-mini-stats"><span><i class="live-dot"></i> AVENTURE SOLO</span><span>7 CHAPITRES</span></div>
+      </div>
+      <div class="game-frame" id="game-frame">
+        <canvas id="world-canvas" width="1056" height="624" tabindex="0" role="img" aria-label="Carte interactive : déplace Santiago avec les flèches ou ZQSD, puis interagis avec les personnages en appuyant sur E ou en cliquant. Des boutons d'interaction accessibles sont disponibles à droite."></canvas>
+        <div class="canvas-topline" aria-hidden="true"><span id="map-climate">COLLINES</span><span id="map-coordinates">11 : 10</span></div>
+        <div class="canvas-hint" id="canvas-hint">Utilise les flèches ou ZQSD pour explorer · Clique un personnage pour le rejoindre</div>
+        <div class="canvas-action" id="canvas-action" hidden>Appuyer sur <kbd>E</kbd> pour interagir</div>
+        <div class="touch-controls" aria-label="Commandes tactiles">
+          <button type="button" data-direction="up" aria-label="Aller vers le haut">↑</button>
+          <div><button type="button" data-direction="left" aria-label="Aller à gauche">←</button><button type="button" id="touch-interact" aria-label="Interagir">✦</button><button type="button" data-direction="right" aria-label="Aller à droite">→</button></div>
+          <button type="button" data-direction="down" aria-label="Aller vers le bas">↓</button>
+        </div>
+      </div>
+      <div class="stage-footer">
+        <div class="stage-caption"><span class="pulsing-star">✧</span><span id="stage-tip">Les rencontres ont souvent davantage à offrir qu'un simple passage.</span></div>
+        <button class="recenter" id="recenter-button" type="button" title="Recentrer le personnage">⌖ <span>Me repérer</span></button>
+      </div>
+      <div class="tabbar" role="tablist" aria-label="Panneaux d'aventure">
+        <button class="tab selected" type="button" data-tab="nearby" role="tab" aria-selected="true">◈ Rencontres</button>
+        <button class="tab" type="button" data-tab="map" role="tab" aria-selected="false">◇ Carte</button>
+        <button class="tab" type="button" data-tab="journal" role="tab" aria-selected="false">☷ Journal</button>
+        <button class="tab" type="button" data-tab="inventory" role="tab" aria-selected="false">▣ Sac</button>
+        <button class="tab" type="button" data-tab="achievements" role="tab" aria-selected="false">✦ Succès</button>
+      </div>
+      <div class="tab-content" id="tab-content" role="tabpanel" aria-live="polite"></div>
+    </main>
+
+    <aside class="sidebar sidebar-right" aria-label="Rencontres et carnet de voyage">
+      <section class="panel right-panel">
+        <div class="section-top"><span class="section-kicker">À DÉCOUVRIR</span><span class="small-count" id="nearby-count">0 rencontres</span></div>
+        <div id="interaction-list" class="interaction-list"></div>
+      </section>
+      <section class="panel journal-preview">
+        <p class="section-kicker">CARNET DE ROUTE</p>
+        <div class="quote-mark">“</div>
+        <p id="journal-quote">Un rêve étrange conduit Santiago à écouter les signes du monde.</p>
+        <button type="button" class="text-button" data-open-tab="journal">Voir mon journal <span aria-hidden="true">↗</span></button>
+      </section>
+      <section class="panel shortcut-panel">
+        <p class="section-kicker">COMMANDES</p>
+        <div><span>Se déplacer</span><span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></span></div>
+        <div><span>Interagir</span><kbd>E</kbd></div>
+        <div><span>Carte</span><kbd>M</kbd></div>
+        <div><span>Journal</span><kbd>J</kbd></div>
+        <div><span>Inventaire</span><kbd>I</kbd></div>
+      </section>
+    </aside>
+  </div>
+  <footer class="site-footer"><span>✦ Une histoire interactive originale de découverte et de choix.</span><div><span>Sauvegarde locale automatique</span><button id="restart-button" type="button">Nouvelle aventure</button></div></footer>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="dialog-card" id="dialog-card" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1">
+      <div class="dialog-top"><span class="section-kicker" id="dialog-kicker">UNE RENCONTRE</span><button class="dialog-close" id="dialog-close" type="button" aria-label="Fermer">×</button></div>
+      <div id="dialog-body"></div>
+    </div>
+  </div>
+  <div class="toast-stack" id="toast-stack" role="status" aria-live="polite"></div>
+
+  <div class="welcome-overlay" id="welcome" hidden>
+    <div class="welcome-bg" aria-hidden="true"><i>✧</i><i>✦</i><i>✺</i></div>
+    <section class="welcome-card" aria-labelledby="welcome-title">
+      <p class="welcome-eyebrow">UN VOYAGE EN SEPT CHAPITRES</p>
+      <div class="welcome-mark" aria-hidden="true">✺</div>
+      <h2 id="welcome-title">L'<span>Alchimiste</span></h2>
+      <p class="welcome-subtitle">Les Éclats de l'Aube</p>
+      <div class="welcome-line"></div>
+      <p class="welcome-description">Suivez Santiago à travers sept contrées, déchiffrez des signes oubliés et décidez de la légende qu'il laissera derrière lui.</p>
+      <div class="welcome-buttons"><button id="start-button" class="button primary-cta" type="button">Commencer l'aventure <span>→</span></button><button id="resume-button" class="button secondary-cta" type="button" hidden>Continuer ma partie</button></div>
+      <p class="welcome-foot">Un jeu original · Aucune installation · Sauvegarde automatique</p>
+    </section>
+  </div>
+</body>
+</html>
