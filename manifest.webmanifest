@@ -1,0 +1,16 @@
+{
+  "name": "L'Alchimiste — Les Éclats de l'Aube",
+  "short_name": "L'Alchimiste",
+  "description": "Un voyage narratif original en sept chapitres, avec exploration, énigmes et plusieurs fins.",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101922",
+  "theme_color": "#101922",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
