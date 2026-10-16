@@ -1,0 +1,27 @@
+ renderTab() {
+  const el = $('tab-content');
+  const objective = getObjective(state);
+  switch (selectedTab) {
+    case 'nearby': {
+      const objects = BY_ID[state.zone].objects.filter((o) => !(o.collectible && state.flags[o.id]));
+      el.innerHTML = `<h2 class="tab-heading">Les rencontres du chemin</h2><p class="tab-description">Choisis un lieu ou un personnage : Santiago s'y rend automatiquement. La rencontre marquée ✦ fait progresser la quête.</p>
+        <div class="tab-cards">${objects.map((o) => `<button class="action-tile" type="button" data-approach="${esc(o.id)}"><span class="tile-symbol">${esc(o.icon)}</span><span><strong>${esc(o.name)}${o.id === objective.target ? ' ✦' : ''}</strong><small>${esc(o.role)}</small></span></button>`).join('')}</div>`;
+      break;
+    }
+    case 'map': {
+      el.innerHTML = `<h2 class="tab-heading">Atlas des sept régions</h2><p class="tab-description">Choisis une région déjà découverte pour voyager instantanément. Les régions futures restent verrouillées.</p><div class="chapter-list">${WORLDS.map((w, index) => {
+        const known = state.unlocked.includes(w.id);
+        return `<button type="button" class="chapter-button ${known ? '' : 'locked'} ${w.id === state.zone ? 'current' : ''}" data-travel="${w.id}" ${known ? '' : 'disabled'} aria-label="${known ? 'Voyager vers' : 'Région verrouillée :'} ${esc(w.name)}"><span class="chapter-number">${known ? String(index + 1).padStart(2, '0') : '♧'}</span><span><strong>${known ? esc(w.name) : 'Terre inconnue'}</strong><small>${known ? esc(w.chapter) : 'À découvrir'}</small></span></button>`;
+      }).join('')}</div>`;
+      break;
+    }
+    case 'journal':
+      el.innerHTML = `<h2 class="tab-heading">Carnet de Santiago</h2><p class="tab-description">${state.journal.length} notes sur tes rencontres, découvertes et décisions.</p><ol class="journal-list">${[...state.journal].reverse().map((e) => `<li><small>${esc(BY_ID[e.zone]?.name || e.zone)}</small>${esc(e.text)}</li>`).join('')}</ol>`;
+      break;
+    case 'inventory': {
+      const items = getInventory(state);
+      el.innerHTML = `<h2 class="tab-heading">Le sac du voyageur</h2><p class="tab-description">Les objets s'obtiennent en parlant, échangeant ou résolvant des énigmes.</p>${items.length ? `<div class="inventory-grid">${items.map((item) => `<article class="inventory-card"><span aria-hidden="true">${esc(item.symbol)}</span><strong>${esc(item.title)} ${item.amount > 1 ? '×' + item.amount : ''}</strong><p>${esc(item.description)}</p></article>`).join('')}</div>` : '<div class="empty-message">Le sac est encore vide. Chaque rencontre peut tout changer.</div>'}`;
+      break;
+    }
+    case 'achievements':
+      el.innerHTML = `<h2 class="tab-heading">Constellations accomplies</h2><p class="tab-description">${state.achievements.length} / ${ACHIEVEMENTS.length} distinctions obtenues · ${secretCount(state)} / 7 éclats de lumière découverts.</p><div class="badge-list">${ACHIEVEMENTS.map((a) => `<article cl
