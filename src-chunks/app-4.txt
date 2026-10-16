@@ -1,0 +1,70 @@
+ass="badge-card ${state.achievements.includes(a.id) ? '' : 'locked'}"><i aria-hidden="true">${esc(state.achievements.includes(a.id) ? a.symbol : '✧')}</i><strong>${state.achievements.includes(a.id) ? esc(a.title) : 'Encore secret'}</strong><p>${esc(a.description)}</p></article>`).join('')}</div>`;
+      break;
+  }
+}
+
+function chooseTab(name) {
+  if (!['nearby', 'map', 'journal', 'inventory', 'achievements'].includes(name)) return;
+  selectedTab = name;
+  document.querySelectorAll('[data-tab]').forEach((el) => {
+    el.classList.toggle('selected', el.dataset.tab === name);
+    el.setAttribute('aria-selected', String(el.dataset.tab === name));
+  });
+  renderTab();
+}
+
+function inside(x, y) { return x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT; }
+function distance(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
+function routeTo(tile, interactTarget) {
+  if (modalIsOpen || !inside(tile.x, tile.y)) return;
+  const start = { x: state.x, y: state.y };
+  const items = BY_ID[state.zone].objects.filter((o) => !(o.collectible && state.flags[o.id]));
+  const forbidden = new Set(items.map((o) => o.x + ',' + o.y));
+  const goals = [];
+  if (interactTarget) {
+    if (distance(start, tile) <= 1) { stopRoute(); process({ type: 'interact', target: interactTarget }); return; }
+    for (const [dx, dy] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+      const next = { x: tile.x + dx, y: tile.y + dy };
+      if (inside(next.x, next.y) && !forbidden.has(next.x + ',' + next.y)) goals.push(next);
+    }
+  } else if (!forbidden.has(tile.x + ',' + tile.y)) goals.push(tile);
+  else {
+    const o = items.find((object) => object.x === tile.x && object.y === tile.y);
+    if (o) return routeTo(tile, o.id);
+  }
+  if (goals.length === 0) return;
+  const key = (p) => p.x + ',' + p.y;
+  const queue = [start], seen = new Set([key(start)]), previous = new Map();
+  let finish = null;
+  for (let i = 0; i < queue.length; i++) {
+    const p = queue[i];
+    if (goals.some((g) => g.x === p.x && g.y === p.y)) { finish = p; break; }
+    for (const [dx, dy] of [[1,0],[0,-1],[0,1],[-1,0]]) {
+      const n = { x:p.x+dx,y:p.y+dy };
+      if (!inside(n.x,n.y) || forbidden.has(key(n)) || seen.has(key(n))) continue;
+      seen.add(key(n)); previous.set(key(n), p); queue.push(n);
+    }
+  }
+  if (!finish) { toast('Le chemin est inaccessible.', '!'); return; }
+  const path = [];
+  while (key(finish) !== key(start)) {
+    path.push(finish);
+    finish = previous.get(key(finish));
+  }
+  path.reverse();
+  route = path;
+  onArrival = interactTarget || null;
+  world.path = route;
+  if (route.length === 0 && onArrival) {
+    const id = onArrival; stopRoute(); process({ type: 'interact', target: id });
+  }
+}
+
+function approach(id) {
+  const object = BY_ID[state.zone].objects.find((o) => o.id === id && !(o.collectible && state.flags[o.id]));
+  if (object) routeTo({ x: object.x, y: object.y }, id);
+}
+
+function tick(timestamp) {
+  if (!modalIsOpen && route.length && timestamp-lastStepAt>105) {
+    const next = rou
