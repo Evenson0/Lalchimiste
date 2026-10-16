@@ -1,0 +1,25 @@
+ow-${index}" aria-hidden="true">↑</span><button type="button" data-mirror="${index}" aria-label="Tourner le miroir ${esc(name)}">↻ Tourner</button><small id="mirror-direction-${index}">Nord</small></div>`).join('')}</div><p class="puzzle-error" id="puzzle-error" role="status"></p><div class="dialog-buttons"><button type="button" class="dialog-option" id="verify-mirrors">✦ Aligner les miroirs</button></div><button class="text-button" id="puzzle-hint-toggle" type="button">✦ Afficher un indice</button><div id="puzzle-hint" class="puzzle-hint" hidden>${esc(event.hint)}</div>`);
+    document.querySelectorAll('[data-mirror]').forEach((button) => {
+      button.addEventListener('click',() => {
+        const index=Number(button.dataset.mirror);
+        values[index]=(values[index]+1)%4;
+        $(`mirror-arrow-${index}`).textContent=['↑','→','↓','←'][values[index]];
+        $(`mirror-direction-${index}`).textContent=d[values[index]];
+        chime('step');
+      });
+    });
+    $('verify-mirrors').addEventListener('click',() => puzzleSolve('miroirs',values,$('puzzle-error')));
+  }
+}
+
+function showEnding(event) {
+  openDialog('LA LÉGENDE PERSONNELLE', `<div class="ending-emblem" aria-hidden="true">${esc(event.symbol)}</div><h2 id="dialog-title" class="ending-headline">${esc(event.name)}</h2>${paragraphs(event)}<div class="ending-stats"><span>${event.chapters} régions</span><span>${event.secrets}/7 éclats</span><span>${format(event.steps)} pas</span><span>${event.badges}/${ACHIEVEMENTS.length} succès</span></div>
+    <p class="dialog-paragraph" style="text-align:center">✧ Fin de l’aventure principale. Tu peux continuer d’explorer le monde, ou recommencer pour découvrir une autre fin.</p><div class="dialog-buttons"><button class="dialog-option" data-close type="button">Poursuivre l’exploration</button><button class="dialog-option" id="ending-restart" type="button">↻ Vivre une nouvelle légende</button></div>`);
+  $('ending-restart').addEventListener('click',() => confirmReset());
+}
+
+function showHelp() {
+  openDialog('COMMENT JOUER', `<h2 id="dialog-title">L’art de voyager</h2><p class="dialog-paragraph">Explore sept régions et accomplis les rencontres et énigmes de chacune pour atteindre le sanctuaire. La quête principale est linéaire, mais tes décisions et découvertes restent libres.</p>
+    <div class="dialog-paragraph"><strong>Ordinateur</strong> : flèches, ZQSD ou WASD pour marcher. <kbd>E</kbd> pour interagir à proximité. <kbd>M</kbd> carte, <kbd>J</kbd> journal, <kbd>I</kbd> sac. Clique un personnage pour que Santiago s’en approche automatiquement.</div>
+    <div class="dialog-paragraph"><strong>Téléphone</strong> : utilise le pavé tactile sur la carte. Tu peux aussi toucher les personnages ou les boutons « Rencontres ».</div>
+    <div class="dialog-paragraph"><strong>Sauvegarde</strong> : chaque action est sauvegardée automatiquement dans ce navigateur, si le stockage local est disponible. Pour reprendre sur un autre appareil, il faut une nouvelle pa
