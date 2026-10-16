@@ -1,0 +1,64 @@
+te.shift();
+    const dx = next.x-state.x,dy=next.y-state.y;
+    if (Math.abs(dx)+Math.abs(dy)===1) process({type:'move',dx,dy},{quiet:true});
+    lastStepAt=timestamp;
+    world.path=route;
+    if (!route.length && onArrival) {
+      const target=onArrival;stopRoute();
+      process({type:'interact',target});
+    }
+  }
+  world.render(state,timestamp);
+  requestAnimationFrame(tick);
+}
+
+function closeDialog() {
+  ++overlayToken;
+  $('overlay').hidden = true;
+  $('dialog-body').replaceChildren();
+  modalIsOpen = false;
+  $('world-canvas').focus({ preventScroll: true });
+}
+
+function openDialog(kicker, html) {
+  stopRoute();
+  ++overlayToken;
+  modalIsOpen = true;
+  $('dialog-kicker').textContent = kicker;
+  $('dialog-body').innerHTML = html;
+  $('overlay').hidden = false;
+  $('dialog-card').focus({ preventScroll: true });
+}
+
+function paragraphs(event) {
+  return (event.paragraphs || []).map((p) => `<p class="dialog-paragraph">${esc(p)}</p>`).join('');
+}
+
+function showEvent(event) {
+  if (!event) return;
+  if (event.type === 'ending') return showEnding(event);
+  if (event.type === 'puzzle') return showPuzzle(event);
+  const content = `<h2 id="dialog-title">${esc(event.title)}</h2>${paragraphs(event)}`;
+  if (event.type === 'choices') {
+    const actions = event.options.map((o) => `<button type="button" class="dialog-option" data-choice="${esc(o.id)}" ${o.disabled ? 'disabled' : ''}>${esc(o.label)}</button>`).join('');
+    openDialog('UN CHOIX À FAIRE', content + `<div class="dialog-buttons">${actions}</div>` + '<div class="dialog-footer"><p>Chaque choix appartient à ton histoire.</p></div>');
+  } else {
+    openDialog(event.type === 'wrong' ? 'UNE AUTRE TENTATIVE' : 'UNE RENCONTRE', content + '<div class="dialog-footer"><p>Le voyage continue.</p><button class="dialog-finish" type="button" data-close>Continuer →</button></div>');
+  }
+}
+
+function puzzleSolve(id, answer, errorEl) {
+  const result = process({type:'solve',id,answer},{onWrong:() => {
+    if (errorEl) {errorEl.textContent = 'Ce n’est pas la bonne réponse. Essaie encore.';errorEl.focus?.();}
+  }});
+  if (result?.event?.type === 'wrong') toast('Une nouvelle tentative est possible.', '✧');
+}
+
+function showPuzzle(event) {
+  const id = event.id;
+  const base = `<h2 id="dialog-title">${esc(event.name)}</h2><p class="dialog-paragraph">${esc(event.label)}</p>`;
+  if (id === 'verre' || id === 'vent') {
+    const choices = event.options.map((o) => `<button class="dialog-option" type="button" data-answer="${esc(o.id)}">${esc(o.text)}</button>`).join('');
+    openDialog('ÉNIGME · RAISONNEMENT', base + `<div class="dialog-buttons">${choices}</div><p class="puzzle-error" id="puzzle-error" tabindex="-1" role="status"></p><button class="text-button" id="puzzle-hint-toggle" type="button">✦ Afficher un indice</button><div id="puzzle-hint" class="puzzle-hint" hidden>${esc(event.hint)}</div>`);
+  } else if (id === 'memoire') {
+    openDialog('ÉNIGME · MÉMOIRE', base + `<p class="memory-status" id="memory-statu
