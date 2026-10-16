@@ -1,0 +1,71 @@
+
+
+function stopRoute() { route = []; onArrival = null; world.path = []; }
+
+function process(action, opts = {}) {
+  try {
+    const before = state;
+    const result = applyAction(state, action);
+    state = result.state;
+    if (action.type !== 'move' || state.zone !== before.zone || result.event) stopRoute();
+    store();
+    update();
+    for (const id of result.badges) {
+      const badge = ACHIEVEMENTS.find((a) => a.id === id);
+      toast('Succès débloqué : ' + badge.title, badge.symbol);
+    }
+    if (result.event) {
+      if (result.event.type === 'wrong' && opts.onWrong) {
+        opts.onWrong();
+        chime('wrong');
+      } else if (!opts.quiet) {
+        showEvent(result.event);
+        chime(result.event.type === 'wrong' ? 'wrong' : 'success');
+      }
+    } else if (action.type === 'move') chime('move');
+    return result;
+  } catch (err) {
+    console.error(err);
+    toast('Une action n’a pas pu être effectuée. Ta sauvegarde reste disponible.', '!');
+    return null;
+  }
+}
+
+function update() {
+  const scene = BY_ID[state.zone];
+  const objective = getObjective(state);
+  $('chapter-tag').textContent = scene.chapter;
+  $('location-title').textContent = scene.name;
+  $('location-subtitle').textContent = scene.subtitle.toUpperCase();
+  $('map-climate').textContent = scene.chapter;
+  $('map-coordinates').textContent = `${state.x.toString().padStart(2, '0')} : ${state.y.toString().padStart(2, '0')}`;
+  $('stage-tip').textContent = scene.tip;
+  $('energy-number').textContent = `${state.energy} / 10`;
+  $('water-number').textContent = `${state.water} / 8`;
+  $('gold-number').textContent = format(state.gold);
+  $('energy-bar').style.width = state.energy * 10 + '%';
+  $('water-bar').style.width = state.water * 12.5 + '%';
+  $('quest-title').textContent = objective.title;
+  $('quest-detail').textContent = objective.detail;
+  $('progress-number').textContent = getProgress(state) + ' %';
+  $('progress-bar').style.width = getProgress(state) + '%';
+  $('chapter-count').textContent = state.unlocked.length;
+  $('stat-courage').textContent = state.stats.courage;
+  $('stat-ecoute').textContent = state.stats.ecoute;
+  $('stat-bonte').textContent = state.stats.bonte;
+  $('journal-quote').textContent = state.journal.at(-1)?.text || 'Le chemin reste ouvert.';
+  const available = getNearby(state, 4);
+  $('nearby-count').textContent = `${available.length} rencontres`;
+  $('interaction-list').innerHTML = available.map((o) => `
+    <button type="button" class="interaction-button ${o.id === objective.target ? 'is-goal' : ''}" data-approach="${esc(o.id)}">
+      <span class="symbol" aria-hidden="true">${esc(o.icon)}</span>
+      <span><strong>${esc(o.name)}</strong><small>${esc(o.role)} · ${o.distance} pas</small></span>
+    </button>
+  `).join('');
+  const near = available.find((o) => o.distance <= 1);
+  $('canvas-action').hidden = !near;
+  if (near) $('canvas-action').innerHTML = `Appuyer sur <kbd>E</kbd> pour : ${esc(near.name)}`;
+  renderTab();
+}
+
+function
