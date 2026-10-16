@@ -1,0 +1,22 @@
+name: Vérification du jeu
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Vérifier JavaScript et progression complète
+        run: npm run check
+      - name: Vérifier le lanceur Python
+        run: python3 -m py_compile jouer.py
+      - name: Vérifier les pages requises
+        run: test -f index.html && test -f style.css && test -f favicon.svg
