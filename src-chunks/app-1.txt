@@ -1,0 +1,67 @@
+import { BY_ID, WORLDS, ORDER, ITEMS, ACHIEVEMENTS, PUZZLES, WIDTH, HEIGHT, secretCount } from './world.mjs';
+import { createInitialState, validateSave, applyAction, getObjective, getProgress, nearestObject, getNearby, getInventory } from './game.mjs';
+import { WorldRenderer } from './renderer.mjs';
+
+const SAVE_KEY = 'lalchimiste-aube-v1';
+const SOUND_KEY = 'lalchimiste-aube-audio';
+const $ = (id) => document.getElementById(id);
+const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const format = (n) => new Intl.NumberFormat('fr-CA').format(n);
+const world = new WorldRenderer($('world-canvas'));
+let state = createInitialState();
+let selectedTab = 'nearby';
+let route = [];
+let onArrival = null;
+let lastStepAt = 0;
+let lastKeyboardAt = 0;
+let overlayToken = 0;
+let soundEnabled = false;
+let audioCtx = null;
+let saved = false;
+let startFirst = true;
+let modalIsOpen = false;
+
+try {
+  const content = localStorage.getItem(SAVE_KEY);
+  const previous = content ? validateSave(JSON.parse(content)) : null;
+  if (previous) { state = previous; saved = true; startFirst = false; }
+  soundEnabled = localStorage.getItem(SOUND_KEY) === 'on';
+} catch (_) { /* Incognito/security restrictions do not prevent playing. */ }
+
+function store() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); saved = true; }
+  catch (_) { /* local storage may be disabled: the session stays playable. */ }
+}
+
+function chime(kind = 'step') {
+  if (!soundEnabled) return;
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    if (!audioCtx) audioCtx = new AudioContext();
+    if (audioCtx.state === 'suspended') void audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const notes = kind === 'success' ? [523.25, 659.25, 783.99] : kind === 'wrong' ? [260, 220] : kind === 'move' ? [310] : [440, 550];
+    notes.forEach((frequency, index) => {
+      const osc = audioCtx.createOscillator(), amp = audioCtx.createGain();
+      const begin = now + index * (kind === 'move' ? .001 : .085);
+      osc.type = kind === 'wrong' ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(frequency, begin);
+      amp.gain.setValueAtTime(.0001, begin);
+      amp.gain.exponentialRampToValueAtTime(kind === 'move' ? .006 : .035, begin + .012);
+      amp.gain.exponentialRampToValueAtTime(.0001, begin + (kind === 'move' ? .065 : .23));
+      osc.connect(amp).connect(audioCtx.destination);
+      osc.start(begin); osc.stop(begin + (kind === 'move' ? .07 : .25));
+    });
+  } catch (_) { /* No audio permission is not a gameplay failure. */ }
+}
+
+function toast(text, symbol = '✧') {
+  const stack = $('toast-stack');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = symbol + '  ' + text;
+  stack.appendChild(el);
+  setTimeout(() => el.remove(), 4400);
+  if (stack.children.length > 4) stack.firstElementChild?.remove();
+}
