@@ -1,22 +1,48 @@
-name: Vérification du jeu
+name: Jeu complet — contrôles automatiques
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: lalchimiste-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Vérifier JavaScript et progression complète
+      - name: Reconstituer les sources finales
+        run: python3 scripts/assemble.py
+      - name: Tester l'aventure et vérifier la syntaxe
         run: npm run check
       - name: Vérifier le lanceur Python
         run: python3 -m py_compile jouer.py
-      - name: Vérifier les pages requises
-        run: test -f index.html && test -f style.css && test -f favicon.svg
+      - name: Vérifier les assets et l'expérience installable
+        run: |
+          test -f index.html
+          test -f favicon.svg
+          test -f style.css
+          test -f src/app.mjs
+          test -f icons/icon-192.png
+          test -f icons/icon-512.png
+          test -f service-worker.js
+          node --check service-worker.js
+      - name: Conserver les fichiers source complets sur la branche main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'github-actions[bot]'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add style.css src/app.mjs
+          if ! git diff --cached --quiet; then
+            git commit -m 'build: publish verified complete game sources [skip ci]'
+            git push origin HEAD:main
+          fi
