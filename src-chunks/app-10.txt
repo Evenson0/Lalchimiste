@@ -1,0 +1,30 @@
+tListener('click',()=>{
+  welcome.hidden=true;
+  if(saved){state=createInitialState();store();}
+  else store();
+  chooseTab('nearby');update();
+  showEvent({type:'story',title:'L’éveil du voyage',paragraphs:[BY_ID.collines.intro,'Il te reste un premier geste à accomplir. Retrouve Alma, au nord-ouest, pour comprendre ce qu’est une légende personnelle.']});
+});
+
+// Focus stays within the active dialog when using Tab.
+document.addEventListener('keydown',(e)=>{
+  if(e.key!=='Tab'||!modalIsOpen)return;
+  const focusable=Array.from($('dialog-card').querySelectorAll('button:not([disabled]),a[href],input:not([disabled])')).filter((element)=>!element.hidden&&element.getClientRects().length);
+  if(!focusable.length)return;
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+});
+
+update();
+updateSound();
+requestAnimationFrame(tick);
+
+// Installable offline experience on HTTPS or localhost; no registration on file://.
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(() => {
+      /* The game remains functional without offline caching. */
+    });
+  });
+}
