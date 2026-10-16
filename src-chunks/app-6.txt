@@ -1,0 +1,57 @@
+s" role="status">Observe attentivement les symboles.</p>
+      <div class="memory-sequence">${event.symbols.map((o,i) => `<button type="button" class="memory-tile" data-memory="${i}" aria-label="Symbole ${i+1} : ${esc(o)}" disabled>${esc(o)}</button>`).join('')}</div>
+      <div class="dialog-buttons"><button class="dialog-option" type="button" id="show-memory">✧ Voir la séquence</button></div><p class="puzzle-error" id="puzzle-error" role="status"></p><p class="puzzle-hint">${esc(event.hint)}</p>`);
+    let index = 0;
+    let playing = false;
+    const token = overlayToken;
+    const buttons = () => Array.from(document.querySelectorAll('[data-memory]'));
+    const status = $('memory-status');
+    const display = $('show-memory');
+    const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    async function flash() {
+      if (playing) return;
+      playing = true;
+      index = 0;
+      $('puzzle-error').textContent = '';
+      display.disabled = true;
+      buttons().forEach((b) => { b.disabled=true; b.classList.remove('flash'); });
+      status.textContent = 'Observe l’ordre des quatre signes…';
+      await delay(500);
+      for (const number of event.sequence) {
+        if (overlayToken !== token) return;
+        const b = buttons()[number];
+        if (!b) return;
+        b.classList.add('flash'); chime('step');
+        await delay(540);
+        if (overlayToken !== token) return;
+        b.classList.remove('flash');
+        await delay(260);
+      }
+      if (overlayToken !== token) return;
+      playing = false;
+      status.textContent = 'À ton tour ! Reproduis les quatre signes dans l’ordre.';
+      buttons().forEach((b) => b.disabled = false);
+      display.disabled = false;
+      display.textContent = '↻ Revoir la séquence';
+    }
+    display.addEventListener('click',flash);
+    buttons().forEach((button) => button.addEventListener('click',() => {
+      if (playing || button.disabled || overlayToken !== token) return;
+      const answer = Number(button.dataset.memory);
+      if (answer === event.sequence[index]) {
+        index++;
+        chime('step');
+        status.textContent = `${index} sur ${event.sequence.length} symboles trouvés`;
+        if (index === event.sequence.length) puzzleSolve('memoire',event.sequence,$('puzzle-error'));
+      } else {
+        index = 0;
+        status.textContent = 'La suite s’est effacée. Revois-la pour réessayer.';
+        $('puzzle-error').textContent = 'La séquence ne correspond pas. Appuie sur « Revoir la séquence ».';
+        buttons().forEach((b) => b.disabled = true);
+      }
+    }));
+    // Use a displayed button before trying; this keeps the animation opt-in and readable.
+  } else if (id === 'miroirs') {
+    const d = PUZZLES.miroirs.directions;
+    const values = [0,0,0];
+    openDialog('ÉNIGME · OBSERVATION', base + `<div class="mirror-row">${['Aube','Zénith','Crépuscule'].map((name, index) => `<div class="mirror-control"><strong>${esc(name)}</strong><span id="mirror-arr
